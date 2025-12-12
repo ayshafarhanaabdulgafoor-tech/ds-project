@@ -1,0 +1,122 @@
+import pandas as pd
+import matplotlib.pyplot as plt
+import seaborn as sns
+import numpy as np
+df = pd.read_csv('/content/Amazon.csv')
+df['OrderDate'] = pd.to_datetime(df['OrderDate'])
+df['Year'] = df['OrderDate'].dt.year
+df['Month'] = df['OrderDate'].dt.month
+df['YearMonth'] = df['OrderDate'].dt.to_period('M')
+plt.style.use('seaborn-v0_8')
+fig = plt.figure(figsize=(20, 15))
+ax1 = plt.subplot(3, 4, 1)
+revenue_by_year = df.groupby('Year')['TotalAmount'].sum()
+ax1.bar(revenue_by_year.index, revenue_by_year.values, color='skyblue', edgecolor='navy')
+ax1.set_title('Total Revenue by Year', fontsize=14, fontweight='bold')
+ax1.set_ylabel('Revenue ($)')
+ax1.set_xlabel('Year')
+for i, v in enumerate(revenue_by_year.values):
+    ax1.text(revenue_by_year.index[i], v + 20000, f'${v:,.0f}', ha='center', fontsize=10)
+  ax2 = plt.subplot(3, 4, 2)
+monthly_revenue = df.groupby('YearMonth')['TotalAmount'].sum()
+monthly_revenue.index = monthly_revenue.index.to_timestamp()
+ax2.plot(monthly_revenue.index, monthly_revenue.values, marker='o', linewidth=2.5, color='green')
+ax2.set_title('Monthly Revenue Trend', fontsize=14, fontweight='bold')
+ax2.set_ylabel('Revenue ($)')
+ax2.grid(True, alpha=0.3)
+ax2.tick_params(axis='x', rotation=45)
+ax3 = plt.subplot(3, 4, 3)
+top_categories = df.groupby('Category')['TotalAmount'].sum().sort_values(ascending=False).head(10)
+colors = plt.cm.viridis(np.linspace(0, 1, len(top_categories)))
+ax3.barh(range(len(top_categories)), top_categories.values, color=colors)
+ax3.set_yticks(range(len(top_categories)))
+ax3.set_yticklabels(top_categories.index)
+ax3.invert_yaxis()
+ax3.set_title('Top 10 Categories by Revenue', fontsize=14, fontweight='bold')
+ax3.set_xlabel('Total Revenue ($)')
+ax4 = plt.subplot(3, 4, 4)
+status_counts = df['OrderStatus'].value_counts()
+ax4.pie(status_counts.values, labels=status_counts.index, autopct='%1.1f%%', startangle=90, colors=sns.color_palette("Set2"))
+ax4.set_title('Order Status Distribution', fontsize=14, fontweight='bold')
+ax5 = plt.subplot(3, 4, 5)
+top_brands = df.groupby('Brand')['TotalAmount'].sum().sort_values(ascending=False).head(10)
+ax5.bar(top_brands.index, top_brands.values, color='coral', edgecolor='darkred')
+ax5.set_title('Top 10 Brands by Revenue', fontsize=14, fontweight='bold')
+ax5.set_ylabel('Revenue ($)')
+ax5.tick_params(axis='x', rotation=45)
+ax6 = plt.subplot(3, 4, 6)
+payment_counts = df['PaymentMethod'].value_counts()
+ax6.bar(payment_counts.index, payment_counts.values, color='lightgreen', edgecolor='darkgreen')
+ax6.set_title('Payment Method Distribution', fontsize=14, fontweight='bold')
+ax6.set_ylabel('Number of Orders')
+ax6.tick_params(axis='x', rotation=45)
+ax7 = plt.subplot(3, 4, 7)
+aov_by_country = df.groupby('Country')['TotalAmount'].mean().sort_values(ascending=False)
+ax7.bar(aov_by_country.index, aov_by_country.values, color='gold', edgecolor='orange')
+ax7.set_title('Average Order Value by Country', fontsize=14, fontweight='bold')
+ax7.set_ylabel('AOV ($)')
+ax7.tick_params(axis='x', rotation=45)
+ax8 = plt.subplot(3, 4, 8)
+us_data = df[df['Country'] == 'United States']
+top_cities = us_data.groupby('City')['TotalAmount'].sum().sort_values(ascending=False).head(10)
+ax8.barh(top_cities.index[::-1], top_cities.values[::-1], color='steelblue')
+ax8.set_title('Top 10 US Cities by Revenue', fontsize=14, fontweight='bold')
+ax8.set_xlabel('Revenue ($)')
+ax9 = plt.subplot(3, 4, 9)
+df['DiscountAmount'] = df['UnitPrice'] * df['Quantity'] * df['Discount']
+discount_revenue = df.groupby(pd.cut(df['Discount'], bins=[0, 0.05, 0.1, 0.15, 0.2, 0.25, 0.3]))['TotalAmount'].mean()
+discount_labels = ['0%', '5%', '10%', '15%', '20%', '25-30%']
+ax9.plot(discount_labels, discount_revenue.values, marker='o', linewidth=3, markersize=8, color='purple')
+ax9.set_title('Average Order Value by Discount Level', fontsize=14, fontweight='bold')
+ax9.set_ylabel('Average Order Value ($)')
+ax9.set_xlabel('Discount Rate')
+ax10 = plt.subplot(3, 4, 10)
+pivot_data = df.pivot_table(values='TotalAmount', index='Category', columns='Year', aggfunc='sum', fill_value=0)
+top_cats = pivot_data.sum(axis=1).sort_values(ascending=False).head(8).index
+sns.heatmap(pivot_data.loc[top_cats], annot=True, fmt='.0f', cmap='YlGnBu', linewidths=.5, ax=ax10)
+ax10.set_title('Revenue Heatmap by Category & Year', fontsize=14, fontweight='bold')
+ax11 = plt.subplot(3, 4, 11)
+status_year = df.groupby(['Year', 'OrderStatus'])['OrderID'].count().unstack(fill_value=0)
+status_year[['Delivered', 'Cancelled', 'Returned', 'Pending', 'Shipped']].plot(kind='bar', stacked=True, ax=ax11, color=['#2ca02c', '#d62728', '#ff7f0e', '#1f77b4', '#9467bd'])
+ax11.set_title('Order Status Distribution by Year', fontsize=14, fontweight='bold')
+ax11.set_ylabel('Number of Orders')
+ax9 = plt.subplot(3, 4, 9)
+df['DiscountAmount'] = df['UnitPrice'] * df['Quantity'] * df['Discount']
+discount_revenue = df.groupby(pd.cut(df['Discount'], bins=[0, 0.05, 0.1, 0.15, 0.2, 0.25, 0.3]))['TotalAmount'].mean()
+discount_labels = ['0%', '5%', '10%', '15%', '20%', '25-30%']
+ax9.plot(discount_labels, discount_revenue.values, marker='o', linewidth=3, markersize=8, color='purple')
+ax9.set_title('Average Order Value by Discount Level', fontsize=14, fontweight='bold')
+ax9.set_ylabel('Average Order Value ($)')
+ax9.set_xlabel('Discount Rate')
+ax10 = plt.subplot(3, 4, 10)
+pivot_data = df.pivot_table(values='TotalAmount', index='Category', columns='Year', aggfunc='sum', fill_value=0)
+top_cats = pivot_data.sum(axis=1).sort_values(ascending=False).head(8).index
+sns.heatmap(pivot_data.loc[top_cats], annot=True, fmt='.0f', cmap='YlGnBu', linewidths=.5, ax=ax10)
+ax10.set_title('Revenue Heatmap by Category & Year', fontsize=14, fontweight='bold')
+ax11 = plt.subplot(3, 4, 11)
+status_year = df.groupby(['Year', 'OrderStatus'])['OrderID'].count().unstack(fill_value=0)
+status_year[['Delivered', 'Cancelled', 'Returned', 'Pending', 'Shipped']].plot(kind='bar', stacked=True, ax=ax11, color=['#2ca02c', '#d62728', '#ff7f0e', '#1f77b4', '#9467bd'])
+ax11.set_title('Order Status Distribution by Year', fontsize=14, fontweight='bold')
+ax11.set_ylabel('Number of Orders')
+ax12 = plt.subplot(3, 4, 12)
+total_revenue = df['TotalAmount'].sum()
+total_orders = len(df)
+avg_order_value = df['TotalAmount'].mean()
+ax12.axis('off')
+summary_text = f"""
+DATASET SUMMARY
+Total Revenue:    ${total_revenue:,.0f}
+Total Orders:        {total_orders:,}
+Avg Order Value:  ${avg_order_value:,.2f}
+Date Range:
+{df['OrderDate'].min().strftime('%Y-%m-%d')} → {df['OrderDate'].max().strftime('%Y-%m-%d')}
+
+Countries: {df['Country'].nunique()}
+US States: {df[df['Country']=='United States']['State'].nunique()}
+"""
+ax12.text(0.1, 0.8, summary_text, fontsize=12, verticalalignment='top', fontfamily='monospace',
+          bbox=dict(boxstyle="round,pad=1", facecolor="lightgray"))
+
+plt.suptitle('Amazon Sales Dashboard - Key Business Insights (10,000 Orders)', fontsize=20, fontweight='bold', y=0.98)
+plt.tight_layout(rect=[0, 0, 1, 0.95])
+plt.show()
